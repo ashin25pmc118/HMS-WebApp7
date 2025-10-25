@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Sign Up - HMS</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styleregpatient.css') }}">
+    
+    <style>
+        .error-message {
+            color: #dc3545;
+            font-size: 0.875rem;
+            margin-top: 5px;
+            display: none;
+        }
+        
+        .input-group.error input,
+        .input-group.error select,
+        .input-group.error textarea {
+            border-color: #dc3545;
+        }
+        
+        .input-group.success input,
+        .input-group.success select,
+        .input-group.success textarea {
+            border-color: #28a745;
+        }
+        
+        .password-strength {
+            margin-top: 5px;
+            font-size: 0.875rem;
+        }
+        
+        .strength-weak { color: #dc3545; }
+        .strength-medium { color: #fd7e14; }
+        .strength-strong { color: #28a745; }
+        
+        .file-preview {
+            margin-top: 10px;
+            text-align: center;
+        }
+        
+        .file-preview img {
+            max-width: 100px;
+            max-height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .btn-register:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="signup-container">
+        <div class="left-panel">
+            <div class="welcome-text">
+                <h1>Hospital Management System</h1>
+                <p>Providing quality healthcare with advanced technology and a personal touch.</p>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="form-box">
+                <h2>Sign Up As Patient</h2>
+                <p class="subtitle">Create your account to access our dashboard</p>
+
+                <!-- Display flashed messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                  {% if messages %}
+                    {% for category, message in messages %}
+                      <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                  {% endif %}
+                {% endwith %}
+
+                <form id="patientSignupForm" action="{{ url_for('register_patient') }}" method="POST" enctype="multipart/form-data">
+                    <!-- Profile Picture -->
+                    <div class="input-group">
+                        <label for="profile-pic">Profile Picture</label>
+                        <input type="file" id="profile-pic" name="profile-pic" class="file-input" accept="image/*">
+                        <div class="error-message" id="profile-pic-error">Please select a valid image file (PNG, JPG, JPEG, GIF, max 5MB)</div>
+                        <div class="file-preview" id="file-preview"></div>
+                    </div>
+
+                    <!-- Name Fields -->
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label for="first-name">First Name</label>
+                            <input type="text" id="first-name" name="first-name" placeholder="Enter First Name" required minlength="2" maxlength="50">
+                            <div class="error-message" id="first-name-error">First name must be 2-50 characters long and contain only letters</div>
+                        </div>
+                        <div class="input-group">
+                            <label for="last-name">Last Name</label>
+                            <input type="text" id="last-name" name="last-name" placeholder="Enter Last Name" required minlength="2" maxlength="50">
+                            <div class="error-message" id="last-name-error">Last name must be 2-50 characters long and contain only letters</div>
+                        </div>
+                    </div>
+
+                    <!-- Email -->
+                    <div class="input-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" name="email" placeholder="youremail@example.com" required>
+                        <div class="error-message" id="email-error">Please enter a valid email address</div>
+                    </div>
+
+                    <!-- Gender & Date of Birth -->
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label for="gender">Gender</label>
+                            <select id="gender" name="gender" required>
+                                <option value="" disabled selected>Choose Gender</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <div class="error-message" id="gender-error">Please select your gender</div>
+                        </div>
+                        <div class="input-group">
+                            <label for="dob">Date of Birth</label>
+                            <input type="date" id="dob" name="dob" required max="{{ max_dob }}">
+                            <div class="error-message" id="dob-error">You must be at least 18 years old to register</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Mobile Number -->
+                    <div class="input-group">
+                        <label for="mobile">Mobile Number</label>
+                        <input type="tel" id="mobile" name="mobile" placeholder="Enter Mobile Number" required pattern="[0-9]{10}">
+                        <div class="error-message" id="mobile-error">Please enter a valid mobile number (10-15 digits)</div>
+                    </div>
+
+                    <!-- Emergency Contact -->
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label for="emergency_contact_name">Emergency Contact Name</label>
+                            <input type="text" id="emergency_contact_name" name="emergency_contact_name" placeholder="Contact Name" maxlength="100">
+                            <div class="error-message" id="emergency-contact-name-error">Contact name must be less than 100 characters</div>
+                        </div>
+                        <div class="input-group">
+                            <label for="emergency_contact_number">Emergency Contact Number</label>
+                            <input type="tel" id="emergency_contact_number" name="emergency_contact_number" placeholder="Contact Number" pattern="[0-9]{10}">
+                            <div class="error-message" id="emergency-contact-number-error">Please enter a valid contact number (10- digits)</div>
+                        </div>
+                    </div>
+                   
+                    <!-- Address -->
+                    <div class="input-group">
+                        <label for="address">Address</label>
+                        <textarea id="address" name="address" rows="3" placeholder="Enter Your Full Address" maxlength="500"></textarea>
+                        <div class="error-message" id="address-error">Address must be less than 500 characters</div>
+                    </div>
+                   
+                    <!-- Password Fields -->
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label for="password">Password</label>
+                            <input type="password" id="password" name="password" placeholder="Enter Password" required minlength="8">
+                            <div class="error-message" id="password-error">Password must be at least 8 characters long and include uppercase, lowercase, number, and special character</div>
+                            <div class="password-strength" id="password-strength"></div>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="confirmpassword">Confirm Password</label>
+                            <input type="password" id="confirmpassword" name="confirmpassword" placeholder="Confirm Password" required>
+                            <div class="error-message" id="confirmpassword-error">Passwords do not match</div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn-register" id="submit-btn">Register</button>
+
+                    <div class="login-link">
+                        <p>Already have an account? <a href="{{ url_for('login') }}">Log In</a></p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Calculate max date for DOB (18 years ago)
+        function calculateMaxDOB() {
+            const today = new Date();
+            const maxDOB = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+            return maxDOB.toISOString().split('T')[0];
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set max date for DOB
+            const dobInput = document.getElementById('dob');
+            if (dobInput) {
+                dobInput.max = calculateMaxDOB();
+            }
+
+            // File preview and validation
+            const profilePicInput = document.getElementById('profile-pic');
+            const filePreview = document.getElementById('file-preview');
+            
+            if (profilePicInput && filePreview) {
+                profilePicInput.addEventListener('change', function(e) {
+                    const file = e.target.files[0];
+                    validateFile(file);
+                    
+                    if (file && file.type.startsWith('image/')) {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            filePreview.innerHTML = `<img src="${e.target.result}" alt="Profile Preview">`;
+                        };
+                        reader.readAsDataURL(file);
+                    } else {
+                        filePreview.innerHTML = '';
+                    }
+                });
+            }
+
+            // Real-time validation for all fields
+            const form = document.getElementById('patientSignupForm');
+            if (!form) {
+                console.error('Form not found!');
+                return;
+            }
+
+            const inputs = form.querySelectorAll('input, select, textarea');
+            
+            inputs.forEach(input => {
+                input.addEventListener('blur', validateField);
+                input.addEventListener('input', function() {
+                    // Clear error when user starts typing
+                    if (this.classList.contains('error')) {
+                        validateField.call(this);
+                    }
+                    
+                    // Special handling for password confirmation
+                    if (this.id === 'password' || this.id === 'confirmpassword') {
+                        validatePasswordMatch();
+                    }
+                });
+            });
+
+            // Password strength indicator
+            const passwordInput = document.getElementById('password');
+            if (passwordInput) {
+                passwordInput.addEventListener('input', function() {
+                    validatePasswordStrength(this.value);
+                    validatePasswordMatch();
+                });
+            }
+
+            // Form submission - FIXED: Remove preventDefault() and use proper validation
+            form.addEventListener('submit', function(e) {
+                console.log('Form submission attempted');
+                
+                // Run validation but don't prevent submission
+                // Let server handle the final validation
+                if (!validateForm()) {
+                    e.preventDefault();
+                    alert('Please fix the validation errors before submitting.');
+                    return false;
+                }
+                
+                // If validation passes, allow form to submit naturally
+                console.log('Form validation passed, submitting...');
+                return true;
+            });
+        });
+
+        // Validation Functions
+        function validateFile(file) {
+            const errorElement = document.getElementById('profile-pic-error');
+            const profilePicInput = document.getElementById('profile-pic');
+            if (!errorElement || !profilePicInput) return true;
+            
+            const inputGroup = profilePicInput.closest('.input-group');
+            
+            if (file) {
+                const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
+                const maxSize = 5 * 1024 * 1024; // 5MB
+                
+                if (!validTypes.includes(file.type)) {
+                    showError(inputGroup, errorElement, 'Please select a valid image file (PNG, JPG, JPEG, GIF)');
+                    return false;
+                }
+                
+                if (file.size > maxSize) {
+                    showError(inputGroup, errorElement, 'File size must be less than 5MB');
+                    return false;
+                }
+                
+                showSuccess(inputGroup, errorElement);
+                return true;
+            }
+            
+            // File is optional, so no error if empty
+            hideError(inputGroup, errorElement);
+            return true;
+        }
+
+        function validateField() {
+            const field = this;
+            const value = field.value.trim();
+            const fieldName = field.name || field.id;
+            const errorElement = document.getElementById(`${field.id}-error`);
+            const inputGroup = field.closest('.input-group');
+
+            if (!errorElement || !inputGroup) return true;
+
+            // Required field validation
+            if (field.hasAttribute('required') && !value) {
+                showError(inputGroup, errorElement, 'This field is required');
+                return false;
+            }
+
+            // Field-specific validations
+            switch(fieldName) {
+                case 'first-name':
+                case 'last-name':
+                    if (!/^[A-Za-z\s]{2,50}$/.test(value)) {
+                        showError(inputGroup, errorElement, 'Name must be 2-50 characters long and contain only letters');
+                        return false;
+                    }
+                    break;
+                    
+                case 'email':
+                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+                        showError(inputGroup, errorElement, 'Please enter a valid email address');
+                        return false;
+                    }
+                    break;
+                    
+                case 'mobile':
+                    if (value && !/^[0-9]{10,15}$/.test(value)) {
+                        showError(inputGroup, errorElement, 'Please enter a valid phone number (10-15 digits)');
+                        return false;
+                    }
+                    break;
+                    
+                case 'emergency_contact_number':
+                    // Emergency contact is optional, only validate if provided
+                    if (value && !/^[0-9]{10,15}$/.test(value)) {
+                        showError(inputGroup, errorElement, 'Please enter a valid contact number (10-15 digits)');
+                        return false;
+                    }
+                    break;
+                    
+                case 'emergency_contact_name':
+                    if (value && value.length > 100) {
+                        showError(inputGroup, errorElement, 'Contact name must be less than 100 characters');
+                        return false;
+                    }
+                    break;
+                    
+                case 'address':
+                    if (value && value.length > 500) {
+                        showError(inputGroup, errorElement, 'Address must be less than 500 characters');
+                        return false;
+                    }
+                    break;
+                    
+                case 'password':
+                    if (value && !validatePassword(value)) {
+                        showError(inputGroup, errorElement, 'Password must be at least 8 characters with uppercase, lowercase, number, and special character');
+                        return false;
+                    }
+                    break;
+                    
+                case 'dob':
+                    if (value) {
+                        const dob = new Date(value);
+                        const today = new Date();
+                        const minAgeDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+                        
+                        if (dob > minAgeDate) {
+                            showError(inputGroup, errorElement, 'You must be at least 18 years old to register');
+                            return false;
+                        }
+                    }
+                    break;
+
+                case 'gender':
+                    // Gender is required, already handled by required check above
+                    break;
+            }
+
+            showSuccess(inputGroup, errorElement);
+            return true;
+        }
+
+        function validatePassword(password) {
+            if (!password) return false;
+            
+            const minLength = 8;
+            const hasUpperCase = /[A-Z]/.test(password);
+            const hasLowerCase = /[a-z]/.test(password);
+            const hasNumbers = /\d/.test(password);
+            const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+            
+            return password.length >= minLength && hasUpperCase && hasLowerCase && hasNumbers && hasSpecialChar;
+        }
+
+        function validatePasswordStrength(password) {
+            const strengthElement = document.getElementById('password-strength');
+            if (!strengthElement) return;
+            
+            if (!password) {
+                strengthElement.textContent = '';
+                strengthElement.className = 'password-strength';
+                return;
+            }
+            
+            let strength = 0;
+            let feedback = '';
+            let className = '';
+            
+            if (password.length >= 8) strength++;
+            if (/[A-Z]/.test(password)) strength++;
+            if (/[a-z]/.test(password)) strength++;
+            if (/\d/.test(password)) strength++;
+            if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) strength++;
+            
+            switch(strength) {
+                case 0:
+                case 1:
+                case 2:
+                    feedback = 'Weak password';
+                    className = 'strength-weak';
+                    break;
+                case 3:
+                case 4:
+                    feedback = 'Medium strength password';
+                    className = 'strength-medium';
+                    break;
+                case 5:
+                    feedback = 'Strong password';
+                    className = 'strength-strong';
+                    break;
+            }
+            
+            strengthElement.textContent = feedback;
+            strengthElement.className = `password-strength ${className}`;
+        }
+
+        function validatePasswordMatch() {
+            const password = document.getElementById('password');
+            const confirmPassword = document.getElementById('confirmpassword');
+            const errorElement = document.getElementById('confirmpassword-error');
+            
+            if (!password || !confirmPassword || !errorElement) return true;
+            
+            const passwordValue = password.value;
+            const confirmPasswordValue = confirmPassword.value;
+            const inputGroup = confirmPassword.closest('.input-group');
+            
+            if (confirmPasswordValue && passwordValue !== confirmPasswordValue) {
+                showError(inputGroup, errorElement, 'Passwords do not match');
+                return false;
+            } else if (confirmPasswordValue) {
+                showSuccess(inputGroup, errorElement);
+                return true;
+            }
+            
+            return true;
+        }
+
+        function validateForm() {
+            let isValid = true;
+            const form = document.getElementById('patientSignupForm');
+            if (!form) return false;
+            
+            const inputs = form.querySelectorAll('input, select, textarea');
+            
+            inputs.forEach(input => {
+                if (!validateField.call(input)) {
+                    isValid = false;
+                }
+            });
+            
+            // Additional validation for password match
+            if (!validatePasswordMatch()) {
+                isValid = false;
+            }
+            
+            return isValid;
+        }
+
+        // Helper functions for showing/hiding errors
+        function showError(inputGroup, errorElement, message) {
+            if (!inputGroup || !errorElement) return;
+            
+            inputGroup.classList.remove('success');
+            inputGroup.classList.add('error');
+            errorElement.textContent = message;
+            errorElement.style.display = 'block';
+        }
+
+        function showSuccess(inputGroup, errorElement) {
+            if (!inputGroup || !errorElement) return;
+            
+            inputGroup.classList.remove('error');
+            inputGroup.classList.add('success');
+            errorElement.style.display = 'none';
+        }
+
+        function hideError(inputGroup, errorElement) {
+            if (!inputGroup || !errorElement) return;
+            
+            inputGroup.classList.remove('error');
+            errorElement.style.display = 'none';
+        }
+    </script>
+</body>
+</html>

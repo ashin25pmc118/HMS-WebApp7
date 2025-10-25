@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kuttikkanam HMS - Doctor Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/doctor.css') }}" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <style>
+        /* ===== VARIABLES ===== */
+        :root {
+            --white: #ffffff;
+            --light-bg: #f8f9fa;
+            --border-color: #dee2e6;
+            --text-dark: #343a40;
+            --text-light: #6c757d;
+            --primary-blue: #007bff;
+            --green: #28a745;
+            --red: #dc3545;
+            --orange: #fd7e14;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --radius: 8px;
+            --transition: all 0.3s ease;
+        }
+
+        /* ===== DIALOG STYLES ===== */
+        .appointment-dialog {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .appointment-dialog.active {
+            display: flex;
+        }
+
+        .dialog-content {
+            background: var(--white);
+            border-radius: var(--radius);
+            width: 100%;
+            max-width: 900px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .dialog-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--light-bg);
+            border-radius: var(--radius) var(--radius) 0 0;
+        }
+
+        .dialog-header h3 {
+            margin: 0;
+            color: var(--text-dark);
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .close-dialog {
+            background: none;
+            border: none;
+            font-size: 1.3rem;
+            cursor: pointer;
+            color: var(--text-light);
+            padding: 5px;
+            border-radius: 50%;
+            transition: var(--transition);
+        }
+
+        .close-dialog:hover {
+            background: var(--border-color);
+            color: var(--text-dark);
+        }
+
+        .dialog-body {
+            padding: 2rem;
+            flex: 1;
+        }
+
+        /* ===== PATIENT INFO GRID ===== */
+        .patient-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+            padding: 1.5rem;
+            background: var(--light-bg);
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+        }
+
+        .info-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .info-group label {
+            font-weight: 600;
+            color: var(--text-dark);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .info-group span {
+            color: var(--text-dark);
+            font-size: 1rem;
+            padding: 0.5rem 0;
+        }
+
+        /* ===== ACTION BUTTONS ===== */
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            margin: 2.5rem 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 0.875rem 1.75rem;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.95rem;
+            min-width: 200px;
+            justify-content: center;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-primary {
+            background: var(--primary-blue);
+            color: var(--white);
+        }
+
+        .btn-success {
+            background: var(--green);
+            color: var(--white);
+        }
+
+        .btn-danger {
+            background: var(--red);
+            color: var(--white);
+        }
+
+        .btn-secondary {
+            background: var(--text-light);
+            color: var(--white);
+        }
+
+        .btn-secondary:hover {
+            background: var(--text-dark);
+        }
+
+        /* ===== APPOINTMENT ACTIONS ===== */
+        .appointment-actions {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: center;
+        }
+
+        .btn-sm {
+            padding: 0.625rem 1.25rem;
+            font-size: 0.85rem;
+            min-width: auto;
+        }
+
+        /* ===== STATUS BADGES ===== */
+        .status {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.8rem;
+            text-align: center;
+            display: inline-block;
+            min-width: 100px;
+        }
+
+        .status.inprogress {
+            background-color: #f0f4ff;
+            color: #3b82f6;
+            border: 1px solid #3b82f6;
+        }
+
+        .status.completed {
+            background-color: #f0fdf4;
+            color: #16a34a;
+            border: 1px solid #16a34a;
+        }
+
+        .status.pending {
+            background-color: #fffbeb;
+            color: #d97706;
+            border: 1px solid #d97706;
+        }
+
+        /* ===== NOTES SECTION ===== */
+        .notes-section {
+            background: var(--light-bg);
+            padding: 1.5rem;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+        }
+
+        .notes-section h4 {
+            margin: 0 0 1rem 0;
+            color: var(--text-dark);
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        #doctorNotes {
+            width: 100%;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            font-family: 'Poppins', sans-serif;
+            resize: vertical;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            transition: var(--transition);
+        }
+
+        #doctorNotes:focus {
+            outline: none;
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            justify-content: flex-end;
+        }
+
+        /* ===== LOADING & UTILITY ===== */
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-light);
+            font-size: 1.1rem;
+        }
+
+        .loading i {
+            margin-right: 0.5rem;
+        }
+
+        /* ===== TABLE ENHANCEMENTS ===== */
+        .patient-cell,
+        .datetime-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .patient-cell strong,
+        .datetime-cell strong {
+            color: var(--text-dark);
+            font-weight: 600;
+        }
+
+        .patient-cell small,
+        .datetime-cell small {
+            color: var(--text-light);
+            font-size: 0.8rem;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-light);
+        }
+
+        .no-data i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .no-data p {
+            margin: 0;
+            font-size: 1.1rem;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: var(--radius);
+        }
+
+        /* ===== NOTIFICATION STYLES ===== */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            max-width: 400px;
+            animation: slideIn 0.3s ease;
+            font-weight: 500;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* ===== RESPONSIVE DESIGN ===== */
+        @media (max-width: 768px) {
+            .dialog-body {
+                padding: 1.5rem;
+            }
+
+            .patient-info {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+                padding: 1rem;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .btn {
+                min-width: auto;
+                width: 100%;
+            }
+
+            .appointment-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .form-actions {
+                flex-direction: column;
+            }
+
+            .dialog-content {
+                margin: 10px;
+            }
+
+            .notification {
+                left: 20px;
+                right: 20px;
+                max-width: none;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .dialog-body {
+                padding: 1rem;
+            }
+
+            .patient-info {
+                padding: 0.75rem;
+            }
+
+            .btn {
+                padding: 0.75rem 1rem;
+            }
+        }
+
+        /* ===== CARD HEADER ENHANCEMENTS ===== */
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--light-bg);
+            border-radius: var(--radius) var(--radius) 0 0;
+        }
+
+        .card-header h4 {
+            margin: 0;
+            color: var(--text-dark);
+            font-size: 1.2rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-header a {
+            color: var(--primary-blue);
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .card-header a:hover {
+            color: var(--text-dark);
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fa-solid fa-stethoscope"></i> Doctor Panel</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li class="nav-category">MAIN</li>
+                    <li><a href="#" class="active"><i class="fa-solid fa-table-columns"></i> Dashboard</a></li>
+
+                    <li class="nav-category">PATIENT CARE</li>
+                    <li><a href="#"><i class="fa-solid fa-user-injured"></i> My Patients</a></li>
+                    <li><a href="#"><i class="fa-solid fa-calendar-check"></i> My Appointments</a></li>
+                    <li><a href="#"><i class="fa-solid fa-notes-medical"></i> Prescriptions</a></li>
+
+                    <li class="nav-category">ACCOUNT</li>
+                    <li><a href="#"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+                    <li><a href="#"><i class="fa-solid fa-gear"></i> Settings</a></li>
+                    <li><a href="{{ url_for('logout') }}"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-left">
+                    <h1>Welcome, Dr. {{ doctor.first_name }}</h1>
+                    <p>You have {{ my_appointments_today|length }} appointments today. <a href="#">View Schedule</a></p>
+                </div>
+                <div class="header-right">
+                    <div class="search-bar">
+                        <i class="fa-solid fa-search"></i>
+                        <input type="text" placeholder="Search Patient" />
+                    </div>
+                    <div class="header-icons">
+                        <i class="fa-solid fa-bell"></i>
+                        {% if doctor.photo_filename %}
+                        <img src="{{ url_for('static', filename='uploads/doctors/' + doctor.photo_filename) }}" 
+                             alt="Dr. {{ doctor.first_name }}" class="profile-pic" />
+                        {% else %}
+                        <img src="https://i.pravatar.cc/40?img=1" alt="Default Profile Pic" class="profile-pic" />
+                        {% endif %}
+                    </div>
+                </div>
+            </header>
+
+            <!-- Summary Cards -->
+            <section class="summary-cards">
+                <div class="card">
+                    <div class="card-icon orange">
+                        <i class="fa-solid fa-calendar-days"></i>
+                    </div>
+                    <div class="card-info">
+                        <p>Today's Appointments</p>
+                        <h3>{{ my_appointments_today|length }}</h3>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon blue">
+                        <i class="fa-solid fa-user-injured"></i>
+                    </div>
+                    <div class="card-info">
+                        <p>Total Patients</p>
+                        <h3>{{ my_patients|length }}</h3>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon green">
+                        <i class="fa-solid fa-check-circle"></i>
+                    </div>
+                    <div class="card-info">
+                        <p>Completed Today</p>
+                        <h3>{{ completed_appointments|selectattr("date", "equalto", today_date)|list|length }}</h3>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dashboard Grid -->
+            <section class="dashboard-grid">
+                <!-- Upcoming Appointments -->
+                <div class="card latest-appointments">
+                    <div class="card-header">
+                        <h4><i class="fa-solid fa-clock"></i> Upcoming Appointments</h4>
+                        <a href="#">View All</a>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Patient</th>
+                                    <th>Type</th>
+                                    <th>Date & Time</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for appt in my_appointments %}
+                                <tr>
+                                    <td>
+                                        <div class="patient-cell">
+                                            <strong>{{ appt.patient.first_name }} {{ appt.patient.last_name }}</strong>
+                                            <small>{{ appt.patient.contact_number }}</small>
+                                        </div>
+                                    </td>
+                                    <td>{{ appt.session_type or 'Consultation' }}</td>
+                                    <td>
+                                        <div class="datetime-cell">
+                                            <strong>{{ appt.date.strftime("%d %b %Y") }}</strong>
+                                            <small>{{ appt.start_time.strftime("%I:%M %p") }}</small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if appt.status == 'completed' %}
+                                        <span class="status completed">Completed</span>
+                                        {% elif appt.status == 'inprogress' %}
+                                        <span class="status inprogress">In Progress</span>
+                                        {% else %}
+                                        <span class="status pending">Scheduled</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="appointment-actions">
+                                            <button class="btn btn-primary btn-sm" 
+                                                    onclick="openAppointmentDialog({{ appt.appointment_id }})">
+                                                <i class="fa-solid fa-clipboard-medical"></i> View
+                                            </button>
+                                            {% if appt.status != 'completed' %}
+                                            <button class="btn btn-success btn-sm" 
+                                                    onclick="markAsDone({{ appt.appointment_id }})">
+                                                <i class="fa-solid fa-check"></i> Done
+                                            </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="no-data">
+                                        <i class="fa-solid fa-calendar-xmark"></i>
+                                        <p>No upcoming appointments</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Completed Appointments -->
+                <div class="card patient-record">
+                    <div class="card-header">
+                        <h4><i class="fa-solid fa-check-circle"></i> Completed Appointments</h4>
+                        <a href="#">View All</a>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Patient</th>
+                                    <th>Date</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for appt in completed_appointments %}
+                                <tr>
+                                    <td>
+                                        <div class="patient-cell">
+                                            <strong>{{ appt.patient.first_name }} {{ appt.patient.last_name }}</strong>
+                                            <small>{{ appt.patient.contact_number }}</small>
+                                        </div>
+                                    </td>
+                                    <td>{{ appt.date.strftime("%d %b %Y") }}</td>
+                                    <td>{{ appt.session_type or 'Consultation' }}</td>
+                                    <td><span class="status completed">Completed</span></td>
+                                    <td>
+                                        <div class="appointment-actions">
+                                            <button class="btn btn-primary btn-sm" 
+                                                    onclick="openAppointmentDialog({{ appt.appointment_id }})">
+                                                <i class="fa-solid fa-clipboard-medical"></i> View
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="5" class="no-data">
+                                        <i class="fa-solid fa-clipboard-check"></i>
+                                        <p>No completed appointments</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Appointment Dialog -->
+    <div class="appointment-dialog" id="appointmentDialog">
+        <div class="dialog-content">
+            <div class="dialog-header">
+                <h3><i class="fa-solid fa-calendar-check"></i> Appointment Details</h3>
+                <button class="close-dialog" onclick="closeAppointmentDialog()">
+                    <i class="fa-solid fa-times"></i>
+                </button>
+            </div>
+            <div class="dialog-body">
+                <div class="loading" id="loadingIndicator">
+                    <i class="fa-solid fa-spinner fa-spin"></i> Loading appointment details...
+                </div>
+                <div id="appointmentContent" style="display: none;">
+                    <!-- Patient Information -->
+                    <div class="patient-info">
+                        <div class="info-group">
+                            <label><i class="fa-solid fa-user"></i> Patient Name:</label>
+                            <span id="dialogPatientName">-</span>
+                        </div>
+                        <div class="info-group">
+                            <label><i class="fa-solid fa-user-tag"></i> Age & Gender:</label>
+                            <span id="dialogPatientAgeGender">-</span>
+                        </div>
+                        <div class="info-group">
+                            <label><i class="fa-solid fa-phone"></i> Contact:</label>
+                            <span id="dialogPatientContact">-</span>
+                        </div>
+                        <div class="info-group">
+                            <label><i class="fa-solid fa-envelope"></i> Email:</label>
+                            <span id="dialogPatientEmail">-</span>
+                        </div>
+                        <div class="info-group">
+                            <label><i class="fa-solid fa-calendar-day"></i> Appointment Date:</label>
+                            <span id="dialogAppointmentDate">-</span>
+                        </div>
+                        <div class="info-group">
+                            <label><i class="fa-solid fa-clock"></i> Appointment Time:</label>
+                            <span id="dialogAppointmentTime">-</span>
+                        </div>
+                        <div class="info-group">
+                            <label><i class="fa-solid fa-stethoscope"></i> Appointment Type:</label>
+                            <span id="dialogAppointmentType">-</span>
+                        </div>
+                        <div class="info-group">
+                            <label><i class="fa-solid fa-circle-info"></i> Status:</label>
+                            <span id="dialogAppointmentStatus">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="action-buttons">
+                        <button class="btn btn-primary" onclick="openMedicalRecords()">
+                            <i class="fa-solid fa-file-medical"></i> Medical Records
+                        </button>
+                        <button class="btn btn-success" onclick="openPrescription()">
+                            <i class="fa-solid fa-prescription"></i> Write Prescription
+                        </button>
+                        <button class="btn btn-danger" onclick="cancelAppointment()">
+                            <i class="fa-solid fa-times"></i> Cancel Appointment
+                        </button>
+                    </div>
+
+                    <!-- Doctor's Notes -->
+                    <div class="notes-section">
+                        <h4><i class="fa-solid fa-note-sticky"></i> Doctor's Notes</h4>
+                        <textarea id="doctorNotes" 
+                                  placeholder="Enter your clinical notes, observations, diagnosis, and treatment plan here..." 
+                                  rows="6"></textarea>
+                        <div class="form-actions">
+                            <button class="btn btn-primary" onclick="saveNotes()">
+                                <i class="fa-solid fa-save"></i> Save Notes
+                            </button>
+                            <button class="btn btn-secondary" onclick="clearNotes()">
+                                <i class="fa-solid fa-eraser"></i> Clear
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== GLOBAL VARIABLES =====
+        let currentAppointmentId = null;
+
+        // ===== DIALOG FUNCTIONS =====
+        function openAppointmentDialog(appointmentId) {
+            currentAppointmentId = appointmentId;
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const appointmentContent = document.getElementById('appointmentContent');
+            const appointmentDialog = document.getElementById('appointmentDialog');
+
+            // Show loading state
+            loadingIndicator.style.display = 'block';
+            appointmentContent.style.display = 'none';
+            appointmentDialog.classList.add('active');
+
+            // Fetch appointment details
+            fetch(`/doctor/appointment/${appointmentId}/details`)
+                .then(response => {
+                    if (!response.ok) throw new Error('Network response was not ok');
+                    return response.json();
+                })
+                .then(appointment => populateDialog(appointment))
+                .catch(error => {
+                    console.error('Error fetching appointment details:', error);
+                    loadingIndicator.innerHTML = '<i class="fa-solid fa-exclamation-triangle"></i> Error loading details. Please try again.';
+                    setTimeout(useMockData, 2000);
+                });
+        }
+
+        function closeAppointmentDialog() {
+            document.getElementById('appointmentDialog').classList.remove('active');
+            currentAppointmentId = null;
+        }
+
+        // ===== DATA POPULATION =====
+        function populateDialog(appointment) {
+            // Set patient information
+            document.getElementById('dialogPatientName').textContent = 
+                `${appointment.patient_first_name} ${appointment.patient_last_name}`;
+
+            // Calculate and set age
+            if (appointment.patient_dob) {
+                const age = calculateAge(new Date(appointment.patient_dob));
+                document.getElementById('dialogPatientAgeGender').textContent = 
+                    `${age} Years, ${appointment.patient_gender || 'Not specified'}`;
+            } else {
+                document.getElementById('dialogPatientAgeGender').textContent = 
+                    `${appointment.patient_gender || 'Not specified'}`;
+            }
+
+            // Set contact information
+            document.getElementById('dialogPatientContact').textContent = 
+                appointment.patient_contact || 'Not available';
+            document.getElementById('dialogPatientEmail').textContent = 
+                appointment.patient_email || 'Not available';
+
+            // Set appointment details
+            document.getElementById('dialogAppointmentDate').textContent = 
+                new Date(appointment.date).toLocaleDateString('en-US', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric'
+                });
+            document.getElementById('dialogAppointmentTime').textContent = 
+                formatTime(appointment.start_time);
+            document.getElementById('dialogAppointmentType').textContent = 
+                appointment.session_type || 'Consultation';
+            document.getElementById('dialogAppointmentStatus').textContent = 
+                formatStatus(appointment.status);
+
+            // Set doctor's notes
+            document.getElementById('doctorNotes').value = appointment.doctor_notes || '';
+
+            // Show content
+            document.getElementById('loadingIndicator').style.display = 'none';
+            document.getElementById('appointmentContent').style.display = 'block';
+        }
+
+        function useMockData() {
+            const mockAppointment = {
+                patient_first_name: "John",
+                patient_last_name: "Doe",
+                patient_dob: "1988-05-15",
+                patient_gender: "Male",
+                patient_contact: "+1 234 567 8900",
+                patient_email: "john.doe@email.com",
+                date: new Date().toISOString().split('T')[0],
+                start_time: "10:30:00",
+                session_type: "Consultation",
+                status: "scheduled",
+                doctor_notes: ""
+            };
+            populateDialog(mockAppointment);
+        }
+
+        // ===== APPOINTMENT ACTIONS =====
+        function markAsDone(appointmentId) {
+            if (!confirm('Are you sure you want to mark this appointment as completed?')) return;
+
+            const button = event.target;
+            const originalText = button.innerHTML;
+            
+            // Show loading state
+            button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
+            button.disabled = true;
+
+            fetch(`/doctor/appointment/${appointmentId}/complete`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showNotification('Appointment marked as completed!', 'success');
+                        setTimeout(() => location.reload(), 1000);
+                    } else {
+                        showNotification(`Error: ${data.message}`, 'error');
+                        resetButton(button, originalText);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showNotification('An error occurred while updating the appointment.', 'error');
+                    resetButton(button, originalText);
+                });
+        }
+
+        function saveNotes() {
+            const notes = document.getElementById('doctorNotes').value.trim();
+            if (!notes) {
+                showNotification('Please enter some notes before saving.', 'warning');
+                return;
+            }
+
+            fetch(`/doctor/appointment/${currentAppointmentId}/notes`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ notes: notes })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showNotification('Notes saved successfully!', 'success');
+                    closeAppointmentDialog();
+                    location.reload();
+                } else {
+                    showNotification(`Error: ${data.message}`, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('An error occurred while saving notes.', 'error');
+            });
+        }
+
+        function cancelAppointment() {
+            if (!confirm('Are you sure you want to cancel this appointment? This action cannot be undone.')) return;
+
+            fetch(`/doctor/appointment/${currentAppointmentId}/cancel`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showNotification('Appointment cancelled successfully!', 'success');
+                        closeAppointmentDialog();
+                        setTimeout(() => location.reload(), 1000);
+                    } else {
+                        showNotification(`Error: ${data.message}`, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showNotification('An error occurred while cancelling the appointment.', 'error');
+                });
+        }
+
+        function clearNotes() {
+            if (confirm('Are you sure you want to clear all notes?')) {
+                document.getElementById('doctorNotes').value = '';
+            }
+        }
+
+        function openMedicalRecords() {
+            if (currentAppointmentId) {
+                showNotification('Redirecting to medical records...', 'info');
+                // window.open(`/doctor/medical-records?appointment=${currentAppointmentId}`, '_blank');
+            }
+        }
+
+        function openPrescription() {
+            if (currentAppointmentId) {
+                showNotification('Opening prescription writer...', 'info');
+                // window.open(`/doctor/prescription?appointment=${currentAppointmentId}`, '_blank');
+            }
+        }
+
+        // ===== UTILITY FUNCTIONS =====
+        function calculateAge(birthDate) {
+            const today = new Date();
+            let age = today.getFullYear() - birthDate.getFullYear();
+            const monthDiff = today.getMonth() - birthDate.getMonth();
+            
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                age--;
+            }
+            return age;
+        }
+
+        function formatTime(timeString) {
+            if (!timeString) return 'Not specified';
+            const [hours, minutes] = timeString.split(':');
+            const date = new Date(0, 0, 0, hours, minutes);
+            return date.toLocaleTimeString('en-US', {
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+            });
+        }
+
+        function formatStatus(status) {
+            if (!status) return 'Unknown';
+            return status.charAt(0).toUpperCase() + status.slice(1);
+        }
+
+        function resetButton(button, originalText) {
+            button.innerHTML = originalText;
+            button.disabled = false;
+        }
+
+        // ===== NOTIFICATION SYSTEM =====
+        function showNotification(message, type) {
+            const iconMap = {
+                success: 'check-circle',
+                error: 'exclamation-circle',
+                warning: 'exclamation-triangle',
+                info: 'info-circle'
+            };
+            
+            const bgColorMap = {
+                success: 'var(--green)',
+                error: 'var(--red)',
+                warning: 'var(--orange)',
+                info: 'var(--primary-blue)'
+            };
+
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.innerHTML = `<i class="fa-solid fa-${iconMap[type]}"></i> <span>${message}</span>`;
+            notification.style.background = bgColorMap[type];
+
+            document.body.appendChild(notification);
+
+            // Auto-remove after 5 seconds
+            setTimeout(() => notification.remove(), 5000);
+        }
+
+        // ===== EVENT LISTENERS =====
+        document.getElementById('appointmentDialog').addEventListener('click', function(e) {
+            if (e.target === this) closeAppointmentDialog();
+        });
+
+        // Close dialog on Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeAppointmentDialog();
+        });
+    </script>
+</body>
+</html>

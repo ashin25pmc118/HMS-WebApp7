@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Management - Kuttikkanam HMS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin_doctors.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Additional styles for search and filter functionality */
+        .filter-bar {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+        }
+        
+        .search-box {
+            position: relative;
+            flex: 1;
+            max-width: 400px;
+        }
+        
+        .search-box i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 10px 10px 10px 35px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .filter-box select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            min-width: 180px;
+        }
+        
+        .no-doctors {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+        
+        .no-doctors i {
+            margin-bottom: 15px;
+            color: #dee2e6;
+        }
+        
+        .doctor-card.hidden {
+            display: none;
+        }
+
+        /* Blue button styles for doctor actions */
+        .btn-view {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+
+        .btn-view:hover {
+            background-color: #0056b3;
+        }
+
+        .btn-edit {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+
+        .btn-edit:hover {
+            background-color: #1e7e34;
+        }
+
+        .btn-delete {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+
+        .btn-delete:hover {
+            background-color: #c82333;
+        }
+
+        .doctor-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .doctor-actions .btn {
+            flex: 1;
+            min-width: 60px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-hospital-user"></i> Kuttikkanam HMS</h3>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-category">MAIN</div>
+                <ul>
+                    <li><a href="{{ url_for('admin_dashboard') }}"><i class="fas fa-th-large"></i> Dashboard</a></li>
+                </ul>
+                
+                <div class="nav-category">HEALTHCARE</div>
+                <ul>
+                    <li><a href="{{ url_for('admin_patients') }}"><i class="fas fa-user-injured"></i> Patients</a></li>
+                    <li class="active"><a href="{{ url_for('admin_doctors') }}"><i class="fas fa-user-md"></i> Doctors</a></li>
+                    <li><a href="{{ url_for('admin_appointments') }}"><i class="fas fa-calendar-alt"></i> Appointments</a></li>
+                    <li><a href="#"><i class="fas fa-pills"></i> Pharmacy</a></li>
+                </ul>
+                
+                <div class="nav-category">MANAGE</div>
+                <ul>
+                    <li><a href="#"><i class="fas fa-users"></i> Staff</a></li>
+                    <li><a href="#"><i class="fas fa-bell"></i> Notifications</a></li>
+                    <li><a href="{{ url_for('admin_settings') }}"><i class="fas fa-cog"></i> Settings</a></li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="{{ url_for('logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="header-left">
+                    <h1>Doctor Management</h1>
+                    <p>Manage medical staff and schedules, System Administrator!</p>
+                </div>
+                <div class="header-right">
+                    <button id="add-doctor-btn" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Add New Doctor
+                    </button>
+                </div>
+            </div>
+
+            <div class="filter-bar card">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="search-doctors" placeholder="Search by name or specialty...">
+                </div>
+                <div class="filter-box">
+                    <select id="specialty-filter">
+                        <option value="">All Specialties</option>
+                         {% for specialty in specialties %}
+                            <option value="{{ specialty.name }}">{{ specialty.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="summary-cards">
+                <div class="summary-card card">
+                    <p>Total Doctors</p>
+                    <h2>{{ doctors|length }}</h2>
+                </div>
+               
+                    
+            </div>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-messages">
+                        {% for category, message in messages %}
+                            <div class="flash-message {{ category }}">
+                                <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-circle' }}"></i>
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <div class="card">
+                <div class="card-header">
+                    <h4>All Doctors (<span id="doctor-count">{{ doctors|length }}</span>)</h4>
+                </div>
+                <div class="doctor-grid" id="doctor-grid">
+                    {% for doctor in doctors %}
+                    <div class="doctor-card" data-doctor-id="{{ doctor.doctor_id }}" data-name="{{ doctor.first_name }} {{ doctor.last_name }}" data-specialty="{{ doctor.specialty.name if doctor.specialty else '' }}">
+                        <div class="doctor-photo">
+                            <img src="{{ url_for('static', filename='uploads/doctors/' + doctor.photo_filename) if doctor.photo_filename else url_for('static', filename='img/default-doctor.png') }}" 
+                                 alt="{{ doctor.first_name }} {{ doctor.last_name }}">
+                        </div>
+                        <div class="doctor-info">
+                            <h3>Dr. {{ doctor.first_name }} {{ doctor.last_name }}</h3>
+                            <p class="specialty">
+                                <i class="fas fa-stethoscope"></i>
+                                {{ doctor.specialty.name if doctor.specialty else 'General Practice' }}
+                            </p>
+                             <p class="date-of-birth">
+                                <i class="fas fa-birthday-cake"></i>
+                                {% if doctor.date_of_birth %}
+                                    {{ doctor.date_of_birth.strftime('%B %d, %Y') }}
+                                {% else %}
+                                    Date of birth not specified
+                                {% endif %}
+                            </p>
+                            <p class="contact">
+                                <i class="fas fa-phone"></i>
+                                {{ doctor.contact_number or 'No contact number' }}
+                            </p>
+                        </div>
+                        <div class="doctor-actions">
+                            <button class="btn btn-view" data-doctor-id="{{ doctor.doctor_id }}"><i class="fas fa-eye"></i> View</button>
+                            <button class="btn btn-edit" data-doctor-id="{{ doctor.doctor_id }}"><i class="fas fa-edit"></i> Edit</button>
+                            <button class="btn btn-delete" data-doctor-id="{{ doctor.doctor_id }}"><i class="fas fa-trash"></i> Delete</button>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="no-doctors">
+                        <i class="fas fa-user-md fa-3x"></i>
+                        <h3>No Doctors Found</h3>
+                        <p>Get started by adding your first doctor to the system.</p>
+                        <button id="add-first-doctor" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Add First Doctor
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="add-doctor-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">Add New Doctor</h2>
+                <button id="modal-close-btn" class="close-btn">&times;</button>
+            </div>
+            <form id="doctor-form" method="POST" enctype="multipart/form-data" class="modal-form">
+                <div class="form-row">
+                    <div class="form-group photo-upload">
+                        <div class="photo-preview">
+                            <img id="photo-preview" src="{{ url_for('static', filename='img/default-doctor.png') }}" alt="Doctor Photo Preview">
+                        </div>
+                        <label for="doctor-photo-input" class="file-upload-btn">
+                            <i class="fas fa-camera"></i> Upload Photo
+                        </label>
+                        <input type="file" id="doctor-photo-input" name="photo" accept="image/*" style="display: none;">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="full_name">Full Name *</label>
+                        <input type="text" id="full_name" name="full_name" required placeholder="Enter doctor's full name">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="specialty_id">Specialty</label>
+                        <select id="specialty_id" name="specialty_id">
+                            <option value="">Select Specialty</option>
+                            {% for specialty in specialties %}
+                            <option value="{{ specialty.id }}">{{ specialty.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="date_of_birth">Date of Birth</label>
+                        <input type="date" id="date_of_birth" name="date_of_birth">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="password">Password *</label>
+                        <input type="password" id="password" name="password" required placeholder="Enter password">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="contact_number">Contact Number</label>
+                        <input type="tel" id="contact_number" name="contact_number" placeholder="+1 (555) 123-4567">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group full-width">
+                        <label for="email">Email Address *</label>
+                        <input type="email" id="email" name="email" required placeholder="doctor@hospital.com">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="experience">Experience</label>
+                        <input type="text" id="experience" name="experience" placeholder="e.g., 10 years">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="schedule">Schedule</label>
+                        <input type="text" id="schedule" name="schedule" placeholder="e.g., Mon-Fri 9AM-5PM">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="qualification">Qualification</label>
+                        <input type="text" id="qualification" name="qualification" placeholder="e.g., MD, MBBS, PhD">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="department">Department</label>
+                        <input type="text" id="department" name="department" placeholder="e.g., Cardiology, Neurology">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group full-width">
+                        <label for="biography">Biography</label>
+                        <textarea id="biography" name="biography" rows="4" placeholder="Tell us about the doctor's background, expertise, and achievements..."></textarea>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" id="modal-cancel-btn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" id="modal-submit-btn" class="btn btn-primary">Add Doctor</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="view-doctor-modal" class="modal-overlay view-modal">
+        <div class="modal-content view-content">
+            <div class="modal-header">
+                <h2>Doctor Details</h2>
+                <button id="view-modal-close-btn" class="close-btn">&times;</button>
+            </div>
+            <div class="view-doctor-details">
+                <div class="view-photo-section">
+                    <img id="view-doctor-photo" src="{{ url_for('static', filename='img/default-doctor.png') }}" alt="Doctor Photo">
+                </div>
+                <div class="view-info-section">
+                    <div class="info-row">
+                        <h3 id="view-doctor-name">Dr. John Doe</h3>
+                        <span class="badge badge-primary" id="view-doctor-specialty">Cardiology</span>
+                    </div>
+                    
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <i class="fas fa-envelope"></i>
+                            <div>
+                                <label>Email</label>
+                                <span id="view-doctor-email">john.doe@hospital.com</span>
+                            </div>
+                        </div>
+                        
+                        <div class="info-item">
+                            <i class="fas fa-phone"></i>
+                            <div>
+                                <label>Phone</label>
+                                <span id="view-doctor-phone">+1 (555) 123-4567</span>
+                            </div>
+                        </div>
+                        
+                        <div class="info-item">
+                            <i class="fas fa-birthday-cake"></i>
+                            <div>
+                                <label>Date of Birth</label>
+                                <span id="view-doctor-dob">January 15, 1980</span>
+                            </div>
+                        </div>
+                        
+                        <div class="info-item">
+                            <i class="fas fa-award"></i>
+                            <div>
+                                <label>Experience</label>
+                                <span id="view-doctor-experience">10 years</span>
+                            </div>
+                        </div>
+                        
+                        <div class="info-item">
+                            <i class="fas fa-graduation-cap"></i>
+                            <div>
+                                <label>Qualification</label>
+                                <span id="view-doctor-qualification">MD, Cardiology</span>
+                            </div>
+                        </div>
+                        
+                        <div class="info-item">
+                            <i class="fas fa-calendar"></i>
+                            <div>
+                                <label>Schedule</label>
+                                <span id="view-doctor-schedule">Mon-Fri 9AM-5PM</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="biography-section">
+                        <h4>Biography</h4>
+                        <p id="view-doctor-biography">No biography provided.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" id="view-modal-cancel-btn" class="btn btn-secondary">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/admin_doctors.js') }}"></script>
+</body>
+</html>

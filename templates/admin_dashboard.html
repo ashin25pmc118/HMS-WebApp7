@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kuttikkanam HMS - Admin Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin1.css') }}" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    />
+</head>
+<body>
+    <div class="container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-hospital-user"></i> Kuttikkanam HMS</h3>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li class="nav-category">MAIN</li>
+                    <li><a href="{{ url_for('admin_dashboard') }}" class="active"><i class="fa-solid fa-table-columns"></i> Dashboard</a></li>
+                    
+                    <li class="nav-category">HEALTHCARE</li>
+                    <li><a href="{{ url_for('admin_patients') }}"><i class="fa-solid fa-user-injured"></i> Patients</a></li>
+                    <li><a href="{{ url_for('admin_doctors') }}"><i class="fa-solid fa-user-doctor"></i> Doctors</a></li>
+                    <li><a href="{{ url_for('admin_appointments') }}"><i class="fa-solid fa-calendar-check"></i> Appointments</a></li>
+                    <li><a href="#"><i class="fa-solid fa-pills"></i> Pharmacy</a></li>
+
+                    <li class="nav-category">MANAGE</li>
+                    <li><a href="#"><i class="fa-solid fa-users"></i> Staff</a></li>
+                    <li><a href="#"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+                    <li><a href="{{ url_for('admin_settings') }}"><i class="fa-solid fa-gear"></i> Settings</a></li>
+                    <li><a href="{{ url_for('logout') }}"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-left">
+                    <h1>Welcome, {{ user_name or 'Admin' }}</h1>
+                    <p>Today you have {{ appointments|length }} visits. <a href="#">View Details</a></p>
+                </div>
+                <div class="header-right">
+                    <div class="search-bar">
+                        <i class="fa-solid fa-search"></i>
+                        <input type="text" placeholder="Search Keyword" />
+                    </div>
+                    <div class="header-icons">
+                        <i class="fa-solid fa-bell"></i>
+                        <i class="fa-solid fa-flag-usa"></i>
+                        <img src="https://i.pravatar.cc/40?img=1" alt="Admin" class="profile-pic" />
+                    </div>
+                </div>
+            </header>
+
+            <!-- Summary Cards -->
+            <section class="summary-cards">
+                <div class="card">
+                    <div class="card-icon blue"><i class="fa-solid fa-users"></i></div>
+                    <div class="card-info">
+                        <p>Patients</p>
+                        <h3>{{ patients|length }}</h3>
+                    </div>
+                    <div class="card-trend green"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-icon orange"><i class="fa-solid fa-calendar-days"></i></div>
+                    <div class="card-info">
+                        <p>Appointments</p>
+                        <h3>{{ appointments|length }}</h3>
+                    </div>
+                    <div class="card-trend red"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-icon purple"><i class="fa-solid fa-user-doctor"></i></div>
+                    <div class="card-info">
+                        <p>Doctors</p>
+                        <h3>{{ doctors|length }}</h3>
+                    </div>
+                    <div class="card-trend green"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-icon pink"><i class="fa-solid fa-dollar-sign"></i></div>
+                    <div class="card-info">
+                        <p>Transactions</p>
+                        <h3>${{ "{:,.2f}".format(transactions_sum) }}</h3>
+                    </div>
+                    <div class="card-trend green"></div>
+                </div>
+            </section>
+
+            <section class="dashboard-grid">
+
+                <!-- Doctor List -->
+                <div class="card appointment-requests">
+                    <div class="card-header">
+                        <h4>Doctor List</h4>
+                        <a href="{{ url_for('admin_doctors') }}">View All</a>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Doctor ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Specialty</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for doc in doctors %}
+                            <tr>
+                                <td>#DR{{ "%04d"|format(doc.doctor_id) }}</td>
+                                <td>{{ doc.first_name }} {{ doc.last_name }}</td>
+                                <td>{{ doc.email }}</td>
+                                <td>{{ doc.department or "N/A" }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4">No doctors found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Patient List -->
+                <div class="card patient-record">
+                    <div class="card-header">
+                        <h4>Patient List</h4>
+                        <a href="#">View All</a>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Patient ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Contact Number</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for patient in patients %}
+                            <tr>
+                                <td>#PT{{ "%04d"|format(patient.patient_id) }}</td>
+                                <td>{{ patient.first_name }} {{ patient.last_name }}</td>
+                                <td>{{ patient.email }}</td>
+                                <td>{{ patient.contact_number }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4">No patients found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Latest Appointments -->
+                <div class="card latest-appointments">
+                    <div class="card-header">
+                        <h4>Latest Appointments</h4>
+                        <a href="#">View All</a>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Patient Name</th>
+                                <th>Doctor Name</th>
+                                <th>Date & Time</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appt in appointments %}
+                            <tr>
+                                <td>{{ appt.patient.first_name }} {{ appt.patient.last_name }}</td>
+                                <td>Dr. {{ appt.doctor.first_name }} {{ appt.doctor.last_name }}</td>
+                                <td>{{ appt.date.strftime("%d %b %Y") }}, {{ appt.start_time.strftime("%I:%M %p") }}</td>
+                                <td>
+                                    <span class="status pending">{{ appt.status or 'Pending' }}</span>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4">No appointments found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            </section>
+        </main>
+    </div>
+</body>
+</html>

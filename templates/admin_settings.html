@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kuttikkanam HMS - Settings</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin_base.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin_settings.css') }}" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+    <style>
+        /* Profile Card Styles */
+        .profile-card { margin-bottom: 2rem; }
+        .profile-display { display: flex; align-items: center; padding: 1.5rem; background: #f8f9fa; border-radius: 8px; border: 1px solid var(--border-color); }
+        .profile-avatar-large { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary-blue); margin-right: 1.5rem; }
+        .profile-details { flex: 1; }
+        .profile-name { font-size: 1.4rem; font-weight: 600; color: var(--text-dark); margin-bottom: 0.5rem; }
+        .profile-email { color: var(--text-light); margin-bottom: 0.5rem; font-size: 1rem; }
+        .profile-updated { color: var(--text-light); font-size: 0.9rem; }
+        .profile-edit-btn { margin-left: 1rem; align-self: flex-start; }
+        .profile-edit-form { display: none; grid-template-columns: 1fr 1fr; gap: 1.5rem; padding: 1.5rem; background: #f8f9fa; border-radius: 8px; border: 1px solid var(--border-color); }
+        .profile-edit-form.active { display: grid; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-dark); }
+        .form-control { width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 4px; font-size: 1rem; transition: border-color 0.3s; }
+        .form-control:focus { outline: none; border-color: var(--primary-blue); }
+        .photo-upload { grid-column: span 2; display: flex; align-items: center; gap: 1.5rem; padding: 1.5rem; background: white; border-radius: 8px; border: 1px solid var(--border-color); }
+        .photo-preview { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid var(--border-color); }
+        .file-input-wrapper { flex: 1; }
+        .file-input { width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 4px; font-size: 0.9rem; margin-bottom: 0.5rem; }
+        .text-muted { color: var(--text-light); font-size: 0.8rem; display: block; }
+        .form-actions { grid-column: span 2; display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color); }
+        .settings-form { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+        .settings-form .form-group { margin-bottom: 0; flex-grow: 1; }
+        .settings-form button { margin-bottom: 0; height: fit-content; }
+
+        /* Hero Images Table Styles */
+        .hero-images-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1.5rem;
+        }
+        .hero-images-table th,
+        .hero-images-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .hero-images-table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+        .hero-images-table tr:hover {
+            background-color: #f8f9fa;
+        }
+        .hero-image-preview {
+            width: 150px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+        }
+        .hero-image-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .set-active-btn {
+            background-color: var(--success-color, #28a745);
+            border-color: var(--success-color, #28a745);
+        }
+        .set-active-btn:hover {
+            background-color: var(--success-dark, #218838);
+            border-color: var(--success-dark, #218838);
+        }
+        .no-hero-images {
+            padding: 1.5rem;
+            text-align: center;
+            color: var(--text-light);
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+        }
+        .current-hero-image-display img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            margin-top: 10px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 0.25em 0.4em;
+            font-size: 0.75em;
+            font-weight: 700;
+            line-height: 1;
+            text-align: center;
+            white-space: nowrap;
+            vertical-align: baseline;
+            border-radius: 0.25rem;
+        }
+        .badge-success {
+            color: #fff;
+            background-color: #28a745;
+        }
+        .badge-secondary {
+            color: #fff;
+            background-color: #6c757d;
+        }
+
+        /* Specialty List Styles */
+        .specialty-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .specialty-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+        .specialty-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .specialty-item.editing {
+            background: #f8f9fa;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .profile-edit-form { grid-template-columns: 1fr; }
+            .photo-upload, .form-actions { grid-column: span 1; }
+            .photo-upload { flex-direction: column; align-items: center; text-align: center; }
+            .profile-display { flex-direction: column; text-align: center; }
+            .profile-avatar-large { margin-right: 0; margin-bottom: 1rem; }
+            .profile-edit-btn { margin-left: 0; margin-top: 1rem; align-self: center; }
+            .settings-form { flex-direction: column; align-items: stretch; }
+            .settings-form .form-group { width: 100%; }
+            .settings-form button { width: 100%; }
+            .hero-images-table { display: block; overflow-x: auto; }
+            .hero-image-actions { flex-direction: column; }
+            .specialty-item { flex-direction: column; align-items: flex-start; gap: 1rem; }
+            .specialty-actions { width: 100%; justify-content: flex-end; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-hospital-user"></i> Kuttikkanam HMS</h3>
+            </div>
+            <nav class="sidebar-nav">
+                 <ul>
+                    <li class="nav-category">MAIN</li>
+                    <li><a href="{{ url_for('admin_dashboard') }}"><i class="fa-solid fa-table-columns"></i> Dashboard</a></li>
+
+                    <li class="nav-category">HEALTHCARE</li>
+                    <li><a href="{{ url_for('admin_patients') }}"><i class="fas fa-user-injured"></i> Patients</a></li>
+                    <li><a href="{{ url_for('admin_doctors') }}"><i class="fa-solid fa-user-doctor"></i> Doctors</a></li>
+                    <li><a href="{{ url_for('admin_appointments') }}"><i class="fa-solid fa-calendar-check"></i> Appointments</a></li>
+                    <li><a href="#"><i class="fa-solid fa-pills"></i> Pharmacy</a></li>
+
+                    <li class="nav-category">MANAGE</li>
+                    <li><a href="#"><i class="fa-solid fa-users"></i> Staff</a></li>
+                    <li><a href="#"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+                    <li><a href="{{ url_for('admin_settings') }}" class="active"><i class="fa-solid fa-gear"></i> Settings</a></li>
+                    <li><a href="{{ url_for('logout') }}"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="header">
+                <div class="header-text">
+                    <h1>Settings</h1>
+                    <p>Manage application-wide settings, {{ user_name or 'Admin' }}!</p>
+                </div>
+            </header>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-messages">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="close" data-dismiss="alert" aria-label="Close" style="background:none; border:none; float:right; font-size:1.2rem; cursor:pointer;">
+                                    <span aria-hidden="true">&times;</span>
+                                </button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <section class="settings-content">
+                <!-- Profile Settings -->
+                <div class="card profile-card">
+                    <div class="card-header">
+                        <h4><i class="fa-solid fa-user-gear"></i> Profile Settings</h4>
+                    </div>
+                    <div class="card-body">
+                         <div class="profile-display" id="profile-display">
+                            <img src="{{ admin_profile.photo_url }}" alt="Profile Photo" class="profile-avatar-large" id="profile-avatar-large">
+                            <div class="profile-details">
+                                <div class="profile-name" id="display-name">{{ admin_profile.name }}</div>
+                                <div class="profile-email" id="display-email">{{ admin_profile.email }}</div>
+                                <div class="profile-updated" id="display-updated">Last updated: {{ admin_profile.last_updated }}</div>
+                            </div>
+                            <button type="button" class="btn btn-primary profile-edit-btn" id="edit-profile-btn">
+                                <i class="fa-solid fa-pen-to-square"></i> Edit Profile
+                            </button>
+                        </div>
+                         <form action="{{ url_for('update_admin_profile') }}" method="POST" enctype="multipart/form-data" class="profile-edit-form" id="profile-edit-form">
+                            <div class="form-group">
+                                <label for="first_name">First Name *</label>
+                                <input type="text" id="first_name" name="first_name" class="form-control" value="{{ admin_profile.first_name }}" required>
+                            </div>
+                             <div class="form-group">
+                                <label for="last_name">Last Name *</label>
+                                <input type="text" id="last_name" name="last_name" class="form-control" value="{{ admin_profile.last_name }}" required>
+                            </div>
+                             <div class="photo-upload">
+                                <img src="{{ admin_profile.photo_url }}" alt="Photo Preview" class="photo-preview" id="photo-preview">
+                                <div class="file-input-wrapper">
+                                    <label for="profile_photo">Update Profile Photo</label>
+                                    <input type="file" id="profile_photo" name="profile_photo" class="file-input" accept="image/png, image/jpeg, image/jpg, image/gif">
+                                    <span class="text-muted">Recommended: Square image (JPG, PNG, GIF), max 2MB</span>
+                                    <span class="text-muted">Current photo will be replaced</span>
+                                </div>
+                            </div>
+                             <div class="form-actions">
+                                <button type="button" class="btn btn-secondary" id="cancel-edit">
+                                    <i class="fa-solid fa-times"></i> Cancel
+                                </button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fa-solid fa-floppy-disk"></i> Save Changes
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Doctor Specialties -->
+                <div class="card">
+                    <div class="card-header">
+                        <h4><i class="fa-solid fa-stethoscope"></i> Manage Doctor Specialties</h4>
+                    </div>
+                    <div class="card-body">
+                        <form action="{{ url_for('add_specialty') }}" method="POST" class="settings-form">
+                            <div class="form-group" style="flex: 1;">
+                                <input type="text" name="specialty-name" placeholder="Enter new specialty name" class="form-control" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fa-solid fa-plus"></i> Add Specialty
+                            </button>
+                        </form>
+                        <hr style="margin: 1.5rem 0; border: 0; border-top: 1px solid var(--border-color);">
+                        <h5 style="margin-bottom: 1rem;">Existing Specialties:</h5>
+                        <ul class="specialty-list" data-update-url-template="{{ url_for('update_specialty', specialty_id=0) }}">
+                            {% for specialty in specialties %}
+                                <li class="specialty-item" data-id="{{ specialty.id }}" data-name="{{ specialty.name }}">
+                                    <span class="specialty-name">{{ specialty.name }}</span>
+                                    <div class="specialty-actions">
+                                        <button type="button" class="btn btn-sm btn-secondary btn-edit">
+                                            <i class="fa-solid fa-pen-to-square"></i> Edit
+                                        </button>
+                                        <form action="{{ url_for('delete_specialty', specialty_id=specialty.id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete ' + {{ specialty.name|tojson }} + '? This action cannot be undone.');">
+                                            <button type="submit" class="btn btn-sm btn-danger">
+                                                <i class="fa-solid fa-trash"></i> Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </li>
+                            {% else %}
+                                <li style="padding: 1.5rem; text-align: center; color: var(--text-light); background: #f8f9fa; border-radius: 8px;">
+                                    <i class="fa-solid fa-inbox" style="font-size: 2rem; margin-bottom: 0.5rem; display: block; opacity: 0.5;"></i>
+                                    No specialties found. Add your first specialty above.
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Hero Images Management -->
+                <div class="card" style="margin-top: 2rem;">
+                    <div class="card-header">
+                        <h4><i class="fa-solid fa-image"></i> Homepage Hero Images</h4>
+                    </div>
+                    <div class="card-body">
+                        <p>Upload multiple hero images for the homepage slider. All active images will be displayed in the slider.</p>
+
+                        <!-- Current Active Hero Images Display -->
+                        <div class="current-hero-image-display" style="margin-bottom: 1.5rem;">
+                            <h6>Active Hero Images ({{ hero_images|selectattr('is_active')|list|length }}):</h6>
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
+                                {% for image in hero_images if image.is_active %}
+                                    <img src="{{ image.url }}" alt="Active Hero Image" style="width: 150px; height: 80px; object-fit: cover; border-radius: 4px; border: 2px solid var(--success-color);">
+                                {% else %}
+                                    <p>No active hero images. Upload and activate images below.</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Upload Form -->
+                        <form action="{{ url_for('upload_hero_image') }}" method="POST" enctype="multipart/form-data" class="settings-form">
+                            <div class="form-group" style="flex-grow: 1;">
+                                 <label for="hero-image-input">Upload New Hero Image:</label>
+                                 <input type="file" id="hero-image-input" name="hero_image_file" class="form-control file-input" accept="image/png, image/jpeg, image/jpg, image/gif" required>
+                                 <small class="text-muted">Recommended size: 1920x1080px. Max 5MB.</small>
+                            </div>
+                            <div class="form-group" style="min-width: 200px;">
+                                <label for="alt_text">Alt Text (Optional):</label>
+                                <input type="text" id="alt_text" name="alt_text" class="form-control" placeholder="Description for accessibility">
+                            </div>
+                            <div class="form-group" style="min-width: 150px;">
+                                <label for="display_order">Display Order:</label>
+                                <input type="number" id="display_order" name="display_order" class="form-control" value="0" min="0">
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fa-solid fa-upload"></i> Upload Image
+                            </button>
+                        </form>
+
+                        <hr style="margin: 1.5rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                        <!-- Hero Images Table -->
+                        <h5 style="margin-bottom: 1rem;">All Hero Images:</h5>
+                        {% if hero_images %}
+                            <table class="hero-images-table">
+                                <thead>
+                                    <tr>
+                                        <th>Preview</th>
+                                        <th>Filename</th>
+                                        <th>Alt Text</th>
+                                        <th>Display Order</th>
+                                        <th>Status</th>
+                                        <th>Uploaded</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for image in hero_images %}
+                                        <tr>
+                                            <td>
+                                                <img src="{{ image.url }}" alt="Hero Image Preview" class="hero-image-preview">
+                                            </td>
+                                            <td>{{ image.filename }}</td>
+                                            <td>{{ image.alt_text or '-' }}</td>
+                                            <td>{{ image.display_order }}</td>
+                                            <td>
+                                                {% if image.is_active %}
+                                                    <span class="badge badge-success">Active</span>
+                                                {% else %}
+                                                    <span class="badge badge-secondary">Inactive</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ image.uploaded_at.strftime('%Y-%m-%d %H:%M') if image.uploaded_at else 'Unknown' }}</td>
+                                            <td>
+                                                <div class="hero-image-actions">
+                                                    <form action="{{ url_for('toggle_hero_image', image_id=image.id) }}" method="POST" style="display: inline;">
+                                                        <button type="submit" class="btn btn-sm {% if image.is_active %}btn-warning{% else %}btn-success{% endif %}">
+                                                            <i class="fa-solid {% if image.is_active %}fa-eye-slash{% else %}fa-eye{% endif %}"></i>
+                                                            {% if image.is_active %}Deactivate{% else %}Activate{% endif %}
+                                                        </button>
+                                                    </form>
+                                                    <form action="{{ url_for('delete_hero_image', image_id=image.id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this hero image?');">
+                                                        <button type="submit" class="btn btn-sm btn-danger">
+                                                            <i class="fa-solid fa-trash"></i> Delete
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        {% else %}
+                            <div class="no-hero-images">
+                                <i class="fa-solid fa-image" style="font-size: 2rem; margin-bottom: 0.5rem; display: block; opacity: 0.5;"></i>
+                                No hero images uploaded yet. Upload your first hero image above.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Profile Card Toggling
+            const profileDisplay = document.getElementById('profile-display');
+            const profileEditForm = document.getElementById('profile-edit-form');
+            const editProfileBtn = document.getElementById('edit-profile-btn');
+            const cancelEditBtn = document.getElementById('cancel-edit');
+            const profilePhotoInput = document.getElementById('profile_photo');
+            const photoPreview = document.getElementById('photo-preview');
+            const defaultProfilePhotoUrl = "{{ url_for('static', filename='img/default-avatar.png') }}";
+
+            if (editProfileBtn && profileDisplay && profileEditForm) {
+                editProfileBtn.addEventListener('click', () => {
+                    profileDisplay.style.display = 'none';
+                    profileEditForm.classList.add('active');
+                });
+            }
+
+            if (cancelEditBtn && profileDisplay && profileEditForm && photoPreview) {
+                 cancelEditBtn.addEventListener('click', () => {
+                    profileDisplay.style.display = 'flex';
+                    profileEditForm.classList.remove('active');
+                    profileEditForm.reset();
+                    const currentAvatar = document.getElementById('profile-avatar-large');
+                    photoPreview.src = currentAvatar ? currentAvatar.src : defaultProfilePhotoUrl;
+                    if (profilePhotoInput) profilePhotoInput.value = '';
+                });
+            }
+
+            // Profile Photo Preview
+            if (profilePhotoInput && photoPreview) {
+                profilePhotoInput.addEventListener('change', function() {
+                    const file = this.files[0];
+                    const currentAvatar = document.getElementById('profile-avatar-large');
+                    const resetSrc = currentAvatar ? currentAvatar.src : defaultProfilePhotoUrl;
+                    if (file) {
+                        if (file.size > 2 * 1024 * 1024) {
+                            alert('File size must be less than 2MB.');
+                            this.value = '';
+                            photoPreview.src = resetSrc;
+                            return;
+                        }
+                        const reader = new FileReader();
+                        reader.onload = (e) => photoPreview.src = e.target.result;
+                        reader.onerror = () => {
+                            alert('Error reading file.');
+                            photoPreview.src = resetSrc;
+                        };
+                        reader.readAsDataURL(file);
+                    } else {
+                        photoPreview.src = resetSrc;
+                    }
+                });
+            }
+
+            // Profile Form Submit State
+            if (profileEditForm) {
+                profileEditForm.addEventListener('submit', function(e) {
+                    const firstNameInput = document.getElementById('first_name');
+                    const lastNameInput = document.getElementById('last_name');
+                    const firstName = firstNameInput ? firstNameInput.value.trim() : '';
+                    const lastName = lastNameInput ? lastNameInput.value.trim() : '';
+                    const submitButton = this.querySelector('button[type="submit"]');
+                    
+                    if (!firstName || !lastName) {
+                        e.preventDefault();
+                        alert('Please fill in both first name and last name.');
+                        if(submitButton){
+                            submitButton.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Changes';
+                            submitButton.disabled = false;
+                        }
+                        return;
+                    }
+                    
+                    if (submitButton) {
+                        submitButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+                        submitButton.disabled = true;
+                    }
+                });
+            }
+
+            // Specialty Inline Edit
+            const specialtyList = document.querySelector('.specialty-list');
+            if (specialtyList) {
+                specialtyList.addEventListener('click', (e) => {
+                    const target = e.target;
+                    const editButton = target.closest('.btn-edit');
+                    const saveButton = target.closest('.btn-save');
+                    const cancelButton = target.closest('.btn-cancel');
+                    const li = target.closest('.specialty-item');
+                    
+                    if (!li) return;
+                    
+                    const specialtyId = li.dataset.id;
+                    const originalName = li.dataset.name;
+
+                    if (editButton && !li.classList.contains('editing')) {
+                        // Close any other open edits
+                        specialtyList.querySelectorAll('.specialty-item.editing').forEach(editingLi => {
+                            if(editingLi !== li){
+                                const otherId = editingLi.dataset.id;
+                                const otherName = editingLi.dataset.name;
+                                editingLi.innerHTML = getOriginalListItemHTML(otherId, otherName);
+                                editingLi.classList.remove('editing');
+                            }
+                        });
+
+                        // Open this one for editing
+                        li.innerHTML = `
+                            <input type="text" class="form-control form-control-inline" value="${originalName.replace(/"/g, '&quot;')}" style="flex: 1;">
+                            <div class="specialty-actions">
+                                <button type="button" class="btn btn-sm btn-primary btn-save"><i class="fa-solid fa-check"></i> Save</button>
+                                <button type="button" class="btn btn-sm btn-secondary btn-cancel"><i class="fa-solid fa-times"></i> Cancel</button>
+                            </div>`;
+                        
+                        const inputField = li.querySelector('input');
+                        if(inputField) inputField.focus();
+                        li.classList.add('editing');
+                    }
+
+                    if (saveButton) {
+                        const input = li.querySelector('input');
+                        if (!input) return;
+                        
+                        const newName = input.value.trim();
+                        if (newName === '') {
+                            alert('Specialty name cannot be empty.');
+                            input.focus();
+                            return;
+                        }
+                        
+                        if (newName === originalName) {
+                            li.innerHTML = getOriginalListItemHTML(specialtyId, originalName);
+                            li.classList.remove('editing');
+                            return;
+                        }
+
+                        const buttons = li.querySelectorAll('button');
+                        buttons.forEach(btn => btn.disabled = true);
+                        saveButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+
+                        const updateUrl = `/admin/settings/specialty/update/${specialtyId}`;
+                        
+                        fetch(updateUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ name: newName })
+                        })
+                        .then(response => response.json().then(data => ({
+                            ok: response.ok,
+                            status: response.status,
+                            data
+                        })))
+                        .then(({ ok, status, data }) => {
+                            if (ok && data.status === 'success') {
+                                li.dataset.name = newName;
+                                li.innerHTML = getOriginalListItemHTML(specialtyId, newName);
+                                showFlashMessage(data.message || 'Specialty updated successfully!', 'success');
+                            } else {
+                                throw new Error(data.message || `Server responded with status ${status}`);
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Save Error:', error);
+                            alert('Error: ' + error.message);
+                            
+                            if (li.classList.contains('editing')) {
+                                input.focus();
+                                buttons.forEach(btn => btn.disabled = false);
+                                saveButton.innerHTML = '<i class="fa-solid fa-check"></i> Save';
+                            } else {
+                                li.innerHTML = getOriginalListItemHTML(specialtyId, originalName);
+                            }
+                        });
+                    }
+
+                    if (cancelButton) {
+                        li.innerHTML = getOriginalListItemHTML(specialtyId, originalName);
+                        li.classList.remove('editing');
+                    }
+                });
+            }
+
+            function getOriginalListItemHTML(id, name) {
+                const deleteUrl = `/admin/delete_specialty/${id}`;
+                const escapedNameHtml = name.replace(/&/g, "&amp;")
+                                           .replace(/</g, "&lt;")
+                                           .replace(/>/g, "&gt;")
+                                           .replace(/"/g, "&quot;")
+                                           .replace(/'/g, "&#039;");
+                const escapedNameJs = JSON.stringify(name);
+                
+                return `
+                    <span class="specialty-name">${escapedNameHtml}</span>
+                    <div class="specialty-actions">
+                        <button type="button" class="btn btn-sm btn-secondary btn-edit">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit
+                        </button>
+                        <form action="${deleteUrl}" method="POST" style="display: inline;" 
+                              onsubmit="return confirm('Are you sure you want to delete ' + ${escapedNameJs} + '? This action cannot be undone.');">
+                            <button type="submit" class="btn btn-sm btn-danger">
+                                <i class="fa-solid fa-trash"></i> Delete
+                            </button>
+                        </form>
+                    </div>`;
+            }
+
+            // Flash Message Handling
+            function showFlashMessage(message, type) {
+                let flashContainer = document.querySelector('.flash-messages');
+                if (!flashContainer) {
+                    flashContainer = document.createElement('div');
+                    flashContainer.className = 'flash-messages';
+                    const headerElement = document.querySelector('.main-content > .header');
+                    if (headerElement?.parentNode) {
+                        headerElement.parentNode.insertBefore(flashContainer, headerElement.nextSibling);
+                    } else {
+                        document.querySelector('.main-content')?.prepend(flashContainer) || document.body.prepend(flashContainer);
+                    }
+                }
+                
+                const alertDiv = document.createElement('div');
+                alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+                alertDiv.setAttribute('role', 'alert');
+                alertDiv.textContent = message;
+                
+                const closeBtn = document.createElement('button');
+                closeBtn.setAttribute('type', 'button');
+                closeBtn.className = 'close';
+                closeBtn.setAttribute('data-dismiss', 'alert');
+                closeBtn.setAttribute('aria-label', 'Close');
+                closeBtn.style.cssText = 'background:none; border:none; float:right; font-size:1.2rem; cursor:pointer; line-height: 1; padding: 0.5rem; margin-left: 1rem;';
+                closeBtn.innerHTML = '<span aria-hidden="true">&times;</span>';
+                closeBtn.onclick = (e) => {
+                    e.preventDefault();
+                    alertDiv.remove();
+                };
+                
+                alertDiv.appendChild(closeBtn);
+                flashContainer.appendChild(alertDiv);
+
+                // Auto-remove after 5 seconds
+                setTimeout(() => {
+                    alertDiv.style.transition = 'opacity 0.5s ease';
+                    alertDiv.style.opacity = '0';
+                    setTimeout(() => alertDiv.remove(), 500);
+                }, 5000);
+            }
+
+            // Initialize existing flash messages
+            document.querySelectorAll('.flash-messages .alert').forEach(alertElement => {
+                const closeButton = alertElement.querySelector('.close');
+                if(closeButton) {
+                    closeButton.onclick = (e) => {
+                        e.preventDefault();
+                        alertElement.remove();
+                    };
+                }
+                
+                setTimeout(() => {
+                    alertElement.style.transition = 'opacity 0.5s ease';
+                    alertElement.style.opacity = '0';
+                    setTimeout(() => alertElement.remove(), 500);
+                }, 5000);
+            });
+
+            // Prevent form resubmission
+            if (window.history.replaceState) {
+                window.history.replaceState(null, null, window.location.href);
+            }
+
+            // Hero Image Upload Preview
+            const heroImageInput = document.getElementById('hero-image-input');
+            const currentHeroImages = document.querySelectorAll('.current-hero-image-display img');
+            
+            if (heroImageInput && currentHeroImages.length > 0) {
+                const originalHeroSrc = currentHeroImages[0].src;
+                heroImageInput.addEventListener('change', function() {
+                    const file = this.files[0];
+                    if (file) {
+                        if (file.size > 5 * 1024 * 1024) {
+                            alert('Hero image size must be less than 5MB.');
+                            this.value = '';
+                            currentHeroImages.forEach(img => img.src = originalHeroSrc);
+                            return;
+                        }
+                        
+                        const reader = new FileReader();
+                        reader.onload = (e) => currentHeroImages.forEach(img => img.src = e.target.result);
+                        reader.onerror = () => {
+                            alert('Error reading hero image file.');
+                            currentHeroImages.forEach(img => img.src = originalHeroSrc);
+                        };
+                        reader.readAsDataURL(file);
+                    } else {
+                        currentHeroImages.forEach(img => img.src = originalHeroSrc);
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

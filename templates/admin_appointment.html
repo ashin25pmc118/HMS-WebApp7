@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Appointment Management - Kuttikkanam HMS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin_doctors.css') }}"> {/* Assuming shared styles */}
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Basic styling for table and pagination */
+        .content-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .content-table th, .content-table td {
+            border: 1px solid var(--border-color);
+            padding: 12px 15px;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+        .content-table thead th {
+            background-color: var(--light-bg);
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+        .content-table tbody tr:nth-child(even) {
+            background-color: var(--light-bg);
+        }
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: capitalize;
+        }
+        .status-scheduled { background-color: #e7f3ff; color: #0d6efd; }
+        .status-completed { background-color: #eaf7e9; color: #198754; }
+        .status-cancelled { background-color: #fde8e8; color: #dc3545; }
+        .status-inprogress { background-color: #fff4e5; color: #fd7e14; }
+
+        .pagination {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .pagination a {
+            padding: 8px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            text-decoration: none;
+            color: var(--primary-blue);
+        }
+        .pagination a.disabled {
+            color: var(--text-light);
+            pointer-events: none;
+            border-color: #eee;
+        }
+        .pagination span {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        /* Updated filter bar styles */
+        .filter-bar form {
+            display: flex;
+            flex-wrap: wrap; /* Allow wrapping on smaller screens */
+            gap: 15px;
+            align-items: flex-end;
+        }
+        .filter-bar .form-group {
+             margin-bottom: 0;
+             flex: 1; /* Allow fields to grow */
+             min-width: 150px; /* Minimum width for inputs */
+        }
+         .filter-bar label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            font-size: 0.85rem;
+        }
+        .filter-bar input[type="text"],
+        .filter-bar input[type="date"], /* Added date input */
+        .filter-bar select {
+             padding: 10px;
+             border: 1px solid #ddd;
+             border-radius: 4px;
+             font-size: 14px;
+             width: 100%; /* Make inputs fill their container */
+        }
+        .filter-bar .button-group {
+             display: flex;
+             gap: 10px;
+             margin-bottom: 0; /* Align button bottom with inputs */
+             flex-basis: 100%; /* Take full width on small screens */
+             justify-content: flex-start;
+             padding-top: 10px; /* Add some space when wrapped */
+        }
+         @media (min-width: 768px) {
+            .filter-bar .button-group {
+                flex-basis: auto; /* Reset basis on larger screens */
+                padding-top: 0;
+             }
+         }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-hospital-user"></i> Kuttikkanam HMS</h3>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-category">MAIN</div>
+                <ul>
+                    <li><a href="{{ url_for('admin_dashboard') }}"><i class="fas fa-th-large"></i> Dashboard</a></li>
+                </ul>
+
+                <div class="nav-category">HEALTHCARE</div>
+                <ul>
+                    <li><a href="{{ url_for('admin_patients') }}"><i class="fas fa-user-injured"></i> Patients</a></li>
+                    <li><a href="{{ url_for('admin_doctors') }}"><i class="fas fa-user-md"></i> Doctors</a></li>
+                    <li class="active"><a href="{{ url_for('admin_appointments') }}"><i class="fas fa-calendar-alt"></i> Appointments</a></li>
+                    <li><a href="#"><i class="fas fa-pills"></i> Pharmacy</a></li>
+                </ul>
+
+                <div class="nav-category">MANAGE</div>
+                <ul>
+                    <li><a href="#"><i class="fas fa-users"></i> Staff</a></li>
+                    <li><a href="#"><i class="fas fa-bell"></i> Notifications</a></li>
+                    <li><a href="{{ url_for('admin_settings') }}"><i class="fas fa-cog"></i> Settings</a></li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="{{ url_for('logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="header-left">
+                    <h1>Appointment Management</h1>
+                    <p>View and manage all scheduled appointments.</p>
+                </div>
+            </div>
+
+             <div class="filter-bar card">
+                 <form method="GET" action="{{ url_for('admin_appointments') }}">
+                    <div class="form-group">
+                        <label for="search-patient">Patient Name</label>
+                        <input type="text" id="search-patient" name="patient" placeholder="Any Patient..." value="{{ request.args.get('patient', '') }}">
+                    </div>
+                    <div class="form-group">
+                         <label for="search-doctor">Doctor Name</label>
+                        <input type="text" id="search-doctor" name="doctor" placeholder="Any Doctor..." value="{{ request.args.get('doctor', '') }}">
+                    </div>
+                     <div class="form-group">
+                         <label for="filter-date">Date</label>
+                        <input type="date" id="filter-date" name="date" value="{{ request.args.get('date', '') }}">
+                    </div>
+                     <div class="form-group">
+                         <label for="filter-department">Department</label>
+                        <select id="filter-department" name="department">
+                            <option value="">All Departments</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept }}" {% if request.args.get('department') == dept %}selected{% endif %}>{{ dept }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group button-group">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-filter"></i> Filter</button>
+                        <a href="{{ url_for('admin_appointments') }}" class="btn btn-secondary"><i class="fas fa-times"></i> Clear</a>
+                    </div>
+                </form>
+            </div>
+
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-messages">
+                        {% for category, message in messages %}
+                            <div class="flash-message {{ category }}">
+                                <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-circle' }}"></i>
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <div class="card">
+                <div class="card-header">
+                    <h4>All Appointments ({{ pagination.total }})</h4>
+                </div>
+                <div class="card-body" style="padding: 20px;">
+                    <table class="content-table">
+                        <thead>
+                            <tr>
+                                <th>Appt ID</th>
+                                <th>Patient Name</th>
+                                <th>Doctor Name</th>
+                                <th>Department</th> 
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appt in appointments %}
+                            <tr>
+                                <td>{{ appt.appointment_id }}</td>
+                                <td>{{ appt.patient.first_name }} {{ appt.patient.last_name }}</td>
+                                <td>Dr. {{ appt.doctor.first_name }} {{ appt.doctor.last_name }}</td>
+                                <td>{{ appt.doctor.department or 'N/A' }}</td> 
+                                <td>{{ appt.date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ appt.start_time.strftime('%I:%M %p') if appt.start_time else 'N/A' }}</td>
+                                <td>
+                                    <span class="status-badge status-{{ appt.status|lower }}">{{ appt.status }}</span>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 20px; color: var(--text-light);">No appointments found matching your criteria.</td> {/* Updated colspan */}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <div class="pagination">
+                         {# Helper macro for generating pagination links with all filters #}
+                        {% macro generate_page_link(page_num) %}
+                            {{ url_for('admin_appointments',
+                                       page=page_num,
+                                       patient=request.args.get('patient', ''),
+                                       doctor=request.args.get('doctor', ''),
+                                       date=request.args.get('date', ''),
+                                       department=request.args.get('department', '')) }}
+                        {% endmacro %}
+                        <div>
+                            {% if pagination.has_prev %}
+                                <a href="{{ generate_page_link(pagination.prev_num) }}">&laquo; Previous</a>
+                            {% else %}
+                                <a href="#" class="disabled">&laquo; Previous</a>
+                            {% endif %}
+                        </div>
+                        <span>Page {{ pagination.page }} of {{ pagination.pages }}</span>
+                        <div>
+                             {% if pagination.has_next %}
+                                <a href="{{ generate_page_link(pagination.next_num) }}">Next &raquo;</a>
+                            {% else %}
+                                <a href="#" class="disabled">Next &raquo;</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

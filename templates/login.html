@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HMS Portal Login</title>
+
+    <!-- Fonts and Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- ✅ Flask-compatible static CSS path -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+</head>
+<body>
+    <div class="login-wrapper">
+        <div class="left-panel">
+            <div class="left-panel-image-overlay"></div>
+            <div class="logo">MediCare</div>
+
+            <div class="illustrations">
+                <h1>Smart healthcare at your doorstep with seamless access for all.</h1>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <h2>HMS Portal</h2>
+            <p class="subtitle">Welcome back, Please enter your details</p>
+
+            <!-- ✅ Flask flash messages block -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                <div class="flash-container">
+                  {% for category, message in messages %}
+                    <div class="alert {{ category }}">{{ message }}</div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            {% endwith %}
+
+            <!-- ✅ Form uses POST to send data to Flask's /login route -->
+            <form class="login-form" action="{{ url_for('login') }}" method="POST">
+                <div class="input-group">
+                    <label for="email">Email ID</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-envelope"></i>
+                        <input type="email" id="email" name="email" placeholder="Enter your email id" required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" id="password" name="password" placeholder="Enter your password" required>
+                    </div>
+                </div>
+
+                <div class="form-options">
+                    <label class="remember-me">
+                        <input type="checkbox" id="rememberMe" name="remember"> Remember Me
+                    </label>
+                    <!-- ✅ Fixed: Added correct URL for forgot password -->
+                    <a href="{{ url_for('forgot_password') }}">Forgot password</a>
+                </div>
+
+                <button type="submit" class="btn-login">LOGIN</button>
+
+                <div class="signup-link">
+                    <a href="{{ url_for('register_patient') }}">Sign up</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kuttikkanam HMS - Patient Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/patient.css') }}" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fa-solid fa-hospital-user"></i> Patient Portal</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li class="nav-category">MAIN</li>
+                    <li><a href="#" class="active"><i class="fa-solid fa-table-columns"></i> Dashboard</a></li>
+                    <li class="nav-category">MY HEALTH</li>
+                    <li><a href="#"><i class="fa-solid fa-user-doctor"></i> My Doctors</a></li>
+                    <li><a href="#"><i class="fa-solid fa-calendar-check"></i> My Appointments</a></li>
+                    <li><a href="#"><i class="fa-solid fa-notes-medical"></i> My Prescriptions</a></li>
+                    <li class="nav-category">ACCOUNT</li>
+                    <li><a href="#"><i class="fa-solid fa-bell"></i> Notifications</a></li>
+                    <li><a href="#"><i class="fa-solid fa-gear"></i> Settings</a></li>
+                    <li><a href="{{ url_for('logout') }}"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="header">
+                <div class="header-left">
+                    <h1>Welcome, {{ patient.first_name }}!</h1>
+                    <p>You have {{ my_appointments_today|length }} appointments today. <a href="#">View Schedule</a></p>
+                </div>
+                <div class="header-right">
+                    <button id="book-appointment-btn" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Book New Appointment</button>
+                    <div class="header-icons">
+                        <i class="fa-solid fa-bell"></i>
+                        <img src="{{ url_for('static', filename='uploads/patients/' + patient.photo_filename) if patient.photo_filename else 'https://i.pravatar.cc/40?u=' + patient.patient_id|string }}" 
+                             alt="Patient Photo" class="profile-pic" 
+                             onerror="this.onerror=null; this.src='https://i.pravatar.cc/40?u={{ patient.patient_id }}';">
+                    </div>
+                </div>
+            </header>
+
+            <section class="summary-cards">
+                <div class="card">
+                    <div class="card-icon blue"><i class="fa-solid fa-file-medical"></i></div>
+                    <div class="card-info">
+                        <p>Total Appointments</p>
+                        <h3>{{ my_appointments|length or '0' }}</h3>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon orange"><i class="fa-solid fa-calendar-days"></i></div>
+                    <div class="card-info">
+                        <p>Today's Appointments</p>
+                        <h3>{{ my_appointments_today|length or '0' }}</h3>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-icon green"><i class="fa-solid fa-prescription-bottle-medical"></i></div>
+                    <div class="card-info">
+                        <p>My Prescriptions</p>
+                        <h3>{{ my_prescriptions|length or '0' }}</h3>
+                    </div>
+                </div>
+            </section>
+
+            <section class="dashboard-grid">
+                <div class="card latest-appointments">
+                    <div class="card-header">
+                        <h4>Upcoming Appointments</h4>
+                        <a href="#">View All</a>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Doctor</th>
+                                <th>Department</th>
+                                <th>Date & Time</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appt in my_appointments %}
+                            <tr>
+                                <td>Dr. {{ appt.doctor.first_name }} {{ appt.doctor.last_name }}</td>
+                                <td>{{ appt.doctor.department }}</td>
+                                <td>{{ appt.date.strftime("%d %b %Y") }}, {{ appt.start_time.strftime("%I:%M %p") }}</td>
+                                <td>
+                                    <span class="status {{ appt.status|lower }}">{{ appt.status or 'Scheduled' }}</span>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4">No upcoming appointments found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card my-doctors-list">
+                    <div class="card-header">
+                        <h4>My Doctors</h4>
+                        <a href="#">View All</a>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Specialty</th>
+                                <th>Contact</th>
+                                 <th>Email</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for doc in my_doctors %}
+                            <tr>
+                                <td>Dr. {{ doc.first_name }} {{ doc.last_name }}</td>
+                                <td>{{ doc.department }}</td>
+                                <td>{{ doc.contact_number }}</td>
+                                <td>{{ doc.email }}</td>
+
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="3">You have not seen any doctors yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Booking Modal -->
+    <div id="booking-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Book an Appointment</h2>
+                <span class="close-button">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form action="{{ url_for('book_appointment') }}" method="POST">
+                    <div class="form-group">
+                        <label for="doctor">Choose a Doctor</label>
+                        <select name="doctor_id" id="doctor" required>
+                            <option value="" disabled selected>Select a doctor...</option>
+                            {% for doctor in all_doctors %}
+                            <option value="{{ doctor.doctor_id }}">
+                                Dr. {{ doctor.first_name }} {{ doctor.last_name }} ({{ doctor.specialty }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="appointment-date">Select a Date</label>
+                        <input type="date" id="appointment-date" name="date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="appointment-time">Select a Time</label>
+                        <input type="time" id="appointment-time" name="start_time" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="appointment-reason">Reason for Visit (Optional)</label>
+                        <textarea id="appointment-reason" name="reason" rows="3" placeholder="e.g. General checkup, follow-up..."></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" id="cancel-booking">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Confirm Booking</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Modal elements
+            const modal = document.getElementById('booking-modal');
+            const openModalBtn = document.getElementById('book-appointment-btn');
+            const closeModalBtn = document.querySelector('.close-button');
+            const cancelBtn = document.getElementById('cancel-booking');
+
+            // Open modal
+            openModalBtn.addEventListener('click', () => {
+                modal.style.display = 'block';
+            });
+
+            // Close modal functions
+            const closeModal = () => {
+                modal.style.display = 'none';
+            };
+
+            closeModalBtn.addEventListener('click', closeModal);
+            cancelBtn.addEventListener('click', closeModal);
+
+            // Close modal if user clicks outside of it
+            window.addEventListener('click', (event) => {
+                if (event.target == modal) {
+                    closeModal();
+                }
+            });
+
+            // Set min date for date picker to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('appointment-date').setAttribute('min', today);
+        });
+    </script>
+</body>
+</html>
